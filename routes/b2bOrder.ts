@@ -17,6 +17,60 @@ export function b2bOrder () {
   return ({ body }: Request, res: Response, next: NextFunction) => {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
+      const lowerData = String(orderLinesData).toLowerCase()
+      const blockedPatterns = [
+        'constructor',
+        'prototype',
+        '__proto__',
+        'process',
+        'require',
+        'import',
+        'global',
+        'window',
+        'document',
+        'function',
+        'eval',
+        'exec',
+        'spawn',
+        'child_process',
+        'mainmodule',
+        'object',
+        'reflect',
+        'proxy',
+        'string',
+        'array',
+        'this',
+        'arguments',
+        'callee',
+        'caller',
+        'getprototypeof',
+        'setprototypeof',
+        'defineproperty',
+        'defineproperties',
+        'symbol',
+        'promise',
+        'error',
+        'map',
+        'set',
+        'weakmap',
+        'weakset',
+        'charcode',
+        'fromcharcode',
+        'fromcodepoint',
+        'settimeout',
+        'setinterval',
+        'setimmediate'
+      ]
+
+      if (
+        lowerData.includes('[') ||
+        lowerData.includes(']') ||
+        lowerData.includes('\\') ||
+        blockedPatterns.some(pattern => lowerData.includes(pattern))
+      ) {
+        return next(new Error('Blocked by security policy: unsafe characters or keywords detected.'))
+      }
+
       try {
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
